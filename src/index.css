@@ -1,0 +1,51 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Poppins:wght@600;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --color-medical-dark: #0A4D8C;
+  --color-medical-primary: #1E88E5;
+  --color-medical-accent: #00BCD4;
+  --color-medical-gray: #F5F7FA;
+
+  --font-heading: "Poppins", sans-serif;
+  --font-body: "Inter", sans-serif;
+
+  --animate-heartbeat: heartbeat 1.2s ease-in-out infinite;
+  --animate-pulse-slow: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+  @keyframes heartbeat {
+    0%, 100% { transform: scale(1); }
+    14% { transform: scale(1.1); }
+    28% { transform: scale(1); }
+    42% { transform: scale(1.1); }
+    70% { transform: scale(1); }
+  }
+}
+
+@layer base {
+  body {
+    @apply font-body bg-medical-gray text-slate-800 antialiased;
+  }
+  h1, h2, h3, h4, h5, h6 {
+    @apply font-heading;
+  }
+}
+
+@utility glass {
+  @apply bg-white/70 backdrop-blur-md border border-white/20 shadow-xl;
+}
+
+@utility glass-dark {
+  @apply bg-medical-dark/10 backdrop-blur-md border border-white/10;
+}
+
+/* Custom scrollbar for medical feel */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  @apply bg-medical-gray;
+}
+::-webkit-scrollbar-thumb {
+  @apply bg-medical-primary/30 rounded-full hover:bg-medical-primary/50 transition-colors;
+}
