@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Line } from 'react-chartjs-2';
 import {
   Chart as ChartJS,
@@ -10,21 +10,20 @@ import {
   Title,
   Tooltip,
   Legend,
-  Filler
+  Filler,
+  type ChartOptions,
+  type ChartData
 } from 'chart.js';
-import { useApp, type Reading } from '../context/AppContext';
-import { Card, Button, Input, cn } from '../components/UI';
+import { useApp, type Reading } from '../context';
+import { Card, Button, Input } from '../components/UI';
+import { cn } from '../utils/cn';
 import { 
   User, 
-  Calendar, 
   Activity, 
   Plus, 
   Trash2, 
   ChevronRight, 
-  Info,
-  ArrowUpRight,
-  TrendingUp,
-  Quote
+  HeartPulse
 } from 'lucide-react';
 import { format } from 'date-fns';
 
@@ -39,92 +38,65 @@ ChartJS.register(
   Filler
 );
 
-const BPMonitorIllustration = () => (
-  <div className="relative w-full py-8 overflow-hidden" style={{ perspective: '1000px' }}>
-    <motion.div 
-      className="relative w-64 h-64 mx-auto"
-      animate={{ 
-        rotateY: [0, 10, 0, -10, 0],
-        y: [0, -10, 0]
-      }}
-      transition={{ 
-        duration: 6, 
-        repeat: Infinity, 
-        ease: "easeInOut" 
-      }}
-    >
-      <div className="absolute inset-0 bg-medical-primary/20 rounded-3xl blur-2xl transform rotate-12" />
-      <div className="relative w-full h-full bg-white dark:bg-slate-800 rounded-3xl border-4 border-medical-primary shadow-2xl flex flex-col p-4 overflow-hidden">
-        <div className="h-2/3 bg-slate-900 rounded-xl mb-4 p-4 flex flex-col justify-center items-center">
-          <motion.div 
-            animate={{ opacity: [1, 0.5, 1] }}
-            transition={{ duration: 0.8, repeat: Infinity }}
-            className="text-medical-accent font-mono text-4xl font-black"
-          >
-            120/80
-          </motion.div>
-          <div className="text-emerald-500 font-mono text-xs mt-2 uppercase tracking-tighter">Pulse: 72 BPM</div>
-          <svg className="w-full h-12 mt-4" viewBox="0 0 100 20">
-            <motion.path
-              d="M0 10 L30 10 L35 0 L45 20 L50 10 L100 10"
-              fill="none"
-              stroke="#1E88E5"
-              strokeWidth="2"
-              animate={{ pathOffset: [0, 1] }}
-              transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
-              strokeDasharray="100"
-            />
-          </svg>
-        </div>
-        <div className="flex-1 flex gap-2">
-          <div className="w-8 h-8 rounded-full bg-medical-primary/20" />
-          <div className="flex-1 space-y-2">
-            <div className="h-2 w-full bg-slate-100 dark:bg-slate-700 rounded" />
-            <div className="h-2 w-2/3 bg-slate-100 dark:bg-slate-700 rounded" />
-          </div>
-        </div>
-      </div>
-    </motion.div>
-  </div>
-);
-
-const TestimonialSection = () => {
-  const testimonials = [
-    { name: "Dr. Sarah Chen", role: "Cardiologist", text: "VariaPulse has revolutionized how we assess autonomic regulation in our clinical practice." },
-    { name: "James Wilson", role: "Patient", text: "The insights provided helped me understand the impact of stress on my blood pressure." }
-  ];
-  
-  const [index, setIndex] = useState(0);
-
-  useEffect(() => {
-    const timer = setInterval(() => setIndex(prev => (prev + 1) % testimonials.length), 5000);
-    return () => clearInterval(timer);
-  }, []);
+const BPMonitor = ({ data }: { data: ChartData<'line'> }) => {
+  const chartOptions: ChartOptions<'line'> = {
+    responsive: true,
+    maintainAspectRatio: false,
+    plugins: {
+      legend: {
+        display: false, // Cleaner look
+      },
+      tooltip: {
+        backgroundColor: 'rgba(15, 23, 42, 0.9)',
+        titleColor: '#fff',
+        bodyColor: '#94a3b8',
+        padding: 16,
+        borderColor: 'rgba(255,255,255,0.1)',
+        borderWidth: 1,
+        cornerRadius: 12,
+        displayColors: false,
+      }
+    },
+    scales: {
+      y: {
+        grid: { color: 'rgba(255,255,255,0.05)' },
+        ticks: { color: '#64748b', font: { family: 'Inter' } },
+        border: { display: false }
+      },
+      x: {
+        grid: { display: false },
+        ticks: { color: '#64748b', font: { family: 'Inter' } },
+        border: { display: false }
+      }
+    },
+    elements: {
+      line: {
+        tension: 0.4 // Smooth curves
+      },
+      point: {
+        radius: 4,
+        hoverRadius: 6
+      }
+    }
+  };
 
   return (
-    <Card className="bg-medical-dark text-white border-none mt-16 p-12 overflow-hidden relative">
-      <Quote className="absolute top-8 left-8 text-white/10 w-24 h-24" />
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={index}
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 1.1 }}
-          className="text-center relative z-10"
-        >
-          <p className="text-xl md:text-2xl font-medium italic mb-6 leading-relaxed">
-            "{testimonials[index].text}"
-          </p>
-          <div className="font-bold text-medical-accent">{testimonials[index].name}</div>
-          <div className="text-white/60 text-sm">{testimonials[index].role}</div>
-        </motion.div>
-      </AnimatePresence>
-    </Card>
+    <div className="relative h-[300px] w-full bg-slate-900/50 rounded-2xl p-4 border border-white/5 shadow-inner">
+      <div className="absolute top-4 left-4 flex items-center gap-2">
+        <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+        <span className="text-xs font-mono text-slate-400 uppercase tracking-widest">Live Monitor</span>
+      </div>
+      {data.labels && data.labels.length > 0 ? (
+        <Line data={data} options={chartOptions} />
+      ) : (
+        <div className="flex flex-col items-center justify-center h-full text-slate-500 gap-4">
+          <Activity size={48} className="opacity-20" />
+          <p className="font-mono text-sm">AWAITING SIGNAL...</p>
+        </div>
+      )}
+    </div>
   );
-};
-
-// Need to import useEffect for testimonial timer
-import { useEffect } from 'react';
+}
 
 const DataCollection: React.FC = () => {
   const { patientData, setPatientData, setStep } = useApp();
@@ -148,309 +120,261 @@ const DataCollection: React.FC = () => {
 
   const stats = useMemo(() => {
     const sbps = patientData.readings.map(r => r.sbp);
-    if (sbps.length === 0) return { mean: 0, sd: 0, cv: 0, status: 'N/A', color: 'slate' };
+    const dbps = patientData.readings.map(r => r.dbp);
 
-    const mean = sbps.reduce((a, b) => a + b, 0) / sbps.length;
-    const variance = sbps.reduce((a, b) => a + Math.pow(b - mean, 2), 0) / sbps.length;
-    const sd = Math.sqrt(variance);
-    const cv = (sd / mean) * 100;
+    if (sbps.length === 0) return { 
+      meanSbp: 0, sdSbp: 0, cvSbp: 0, 
+      meanDbp: 0, sdDbp: 0, cvDbp: 0,
+      status: 'N/A', color: 'slate' 
+    };
+
+    const meanSbp = sbps.reduce((a, b) => a + b, 0) / sbps.length;
+    const varianceSbp = sbps.reduce((a, b) => a + Math.pow(b - meanSbp, 2), 0) / sbps.length;
+    const sdSbp = Math.sqrt(varianceSbp);
+    const cvSbp = (sdSbp / meanSbp) * 100;
+
+    const meanDbp = dbps.reduce((a, b) => a + b, 0) / dbps.length;
+    const varianceDbp = dbps.reduce((a, b) => a + Math.pow(b - meanDbp, 2), 0) / dbps.length;
+    const sdDbp = Math.sqrt(varianceDbp);
+    const cvDbp = (sdDbp / meanDbp) * 100;
 
     let status = 'Low';
     let color = 'emerald';
-    if (sd > 15) {
+    if (sdSbp > 15) { 
       status = 'High';
       color = 'rose';
-    } else if (sd >= 10) {
+    } else if (sdSbp >= 10) {
       status = 'Moderate';
       color = 'amber';
     }
 
-    return { mean: mean.toFixed(1), sd: sd.toFixed(1), cv: cv.toFixed(1), status, color };
+    return { 
+      meanSbp: meanSbp.toFixed(1), 
+      sdSbp: sdSbp.toFixed(1), 
+      cvSbp: cvSbp.toFixed(1), 
+      meanDbp: meanDbp.toFixed(1),
+      sdDbp: sdDbp.toFixed(1),
+      cvDbp: cvDbp.toFixed(1),
+      status, 
+      color 
+    };
   }, [patientData.readings]);
 
   const chartData = {
-    labels: patientData.readings.map((_, i) => `Reading ${i + 1}`),
+    labels: patientData.readings.map((_, i) => `R${i + 1}`),
     datasets: [
       {
-        label: 'Systolic (SBP)',
+        label: 'SBP',
         data: patientData.readings.map(r => r.sbp),
-        borderColor: '#1E88E5',
-        backgroundColor: 'rgba(30, 136, 229, 0.1)',
+        borderColor: '#3b82f6',
+        backgroundColor: 'rgba(59, 130, 246, 0.1)',
         tension: 0.4,
         fill: true,
-        pointBackgroundColor: '#1E88E5',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        pointHoverRadius: 8,
       },
       {
-        label: 'Diastolic (DBP)',
+        label: 'DBP',
         data: patientData.readings.map(r => r.dbp),
-        borderColor: '#00BCD4',
-        backgroundColor: 'rgba(0, 188, 212, 0.1)',
+        borderColor: '#a855f7',
+        backgroundColor: 'rgba(168, 85, 247, 0.1)',
         tension: 0.4,
         fill: true,
-        pointBackgroundColor: '#00BCD4',
-        pointBorderColor: '#fff',
-        pointBorderWidth: 2,
-        pointRadius: 6,
-        pointHoverRadius: 8,
       }
     ]
   };
 
-  const chartOptions: any = {
-    responsive: true,
-    maintainAspectRatio: false,
-    resizeDelay: 200, // Debounce resize to prevent infinite scaling loops
-    plugins: {
-      legend: {
-        position: 'top',
-        labels: {
-          usePointStyle: true,
-          font: { family: 'Inter', weight: '600', size: 12 }
-        }
-      },
-      tooltip: {
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        titleColor: '#0A4D8C',
-        bodyColor: '#334155',
-        padding: 12,
-        borderColor: '#e2e8f0',
-        borderWidth: 1,
-        usePointStyle: true,
-        boxPadding: 4
-      }
-    },
-    scales: {
-      y: {
-        beginAtZero: false,
-        grid: { color: 'rgba(0,0,0,0.05)' },
-        ticks: { font: { family: 'Inter' } }
-      },
-      x: {
-        grid: { display: false },
-        ticks: { font: { family: 'Inter' } }
-      }
-    },
-    animation: {
-      duration: 1000,
-      easing: 'easeInOutQuart'
-    }
-  };
-
   return (
-    <div className="space-y-12">
-      {/* Hero Section */}
-      <section className="relative py-12 text-center overflow-hidden">
-        <div className="relative z-10">
-          <motion.div
-            initial={{ opacity: 0, y: -20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-medical-primary/10 text-medical-primary font-semibold text-sm mb-6"
-          >
-            <Activity size={16} className="animate-heartbeat" />
-            Real-time Clinical Analysis
-          </motion.div>
-          <h2 className="text-4xl md:text-6xl font-bold text-medical-dark dark:text-white mb-6 leading-tight">
-            Blood Pressure <br />
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-medical-primary to-medical-accent">Variability Analysis</span>
-          </h2>
-          <p className="text-slate-500 dark:text-slate-400 text-lg max-w-2xl mx-auto mb-12">
-            Comprehensive clinical tool for assessing BPV indices and identifying cardiovascular risks through multiple reading analysis.
-          </p>
-          <BPMonitorIllustration />
-        </div>
-      </section>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left Column: Input Forms */}
-        <div className="lg:col-span-4 space-y-8">
-          <Card>
-            <h3 className="text-xl font-bold text-medical-dark dark:text-white mb-6 flex items-center gap-2">
-              <User size={20} className="text-medical-primary" />
-              Patient Profile
-            </h3>
-            <div className="space-y-4">
-              <Input 
-                label="Patient ID" 
-                placeholder="BP-XXXX" 
-                icon={User}
-                value={patientData.id}
-                onChange={(e) => setPatientData({ ...patientData, id: e.target.value })}
-              />
-              <div className="grid grid-cols-2 gap-4">
+    <div className="flex flex-col lg:flex-row gap-6 h-full">
+      {/* LEFT: Command Center */}
+      <motion.div 
+        initial={{ x: -20, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        className="w-full lg:w-1/3 flex flex-col gap-6"
+      >
+        <Card className="flex-1 bg-slate-900/80 border-slate-700/50">
+          <div className="flex items-center gap-2 mb-6 border-b border-white/10 pb-4">
+            <User className="text-blue-400" size={20} />
+            <h2 className="text-lg font-bold text-white">Patient Profile</h2>
+          </div>
+          
+          <div className="space-y-5">
+            <Input 
+              label="Patient ID" 
+              placeholder="e.g. PX-8842" 
+              value={patientData.id}
+              onChange={(e) => setPatientData({ ...patientData, id: e.target.value })}
+            />
+            <div className="flex gap-4">
+              <div className="flex-1">
                 <Input 
                   label="Age" 
                   type="number" 
-                  placeholder="45"
+                  placeholder="--"
                   value={patientData.age}
                   onChange={(e) => setPatientData({ ...patientData, age: e.target.value })}
                 />
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-slate-600 dark:text-slate-400 ml-1">Sex</label>
-                  <select 
-                    className="w-full bg-white/50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl py-3 px-4 transition-all focus:ring-2 focus:ring-medical-primary/20 focus:outline-none dark:text-white"
-                    value={patientData.sex}
-                    onChange={(e) => setPatientData({ ...patientData, sex: e.target.value })}
-                  >
-                    <option value="">Select</option>
-                    <option value="Male">Male</option>
-                    <option value="Female">Female</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
+              </div>
+              <div className="flex-1 space-y-2 group">
+                <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 ml-1">Sex</label>
+                <select 
+                  className="w-full bg-slate-950/50 border border-slate-700 rounded-xl py-3 px-4 text-slate-200 focus:outline-none focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 transition-all"
+                  value={patientData.sex}
+                  onChange={(e) => setPatientData({ ...patientData, sex: e.target.value })}
+                >
+                  <option value="">Select</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                  <option value="Other">Other</option>
+                </select>
               </div>
             </div>
-          </Card>
+          </div>
 
-          <Card delay={0.1}>
-            <h3 className="text-xl font-bold text-medical-dark dark:text-white mb-6 flex items-center gap-2">
-              <Plus size={20} className="text-medical-primary" />
-              Add BP Reading
-            </h3>
-            <div className="space-y-4">
+          <div className="mt-8 pt-8 border-t border-white/10">
+            <div className="flex items-center gap-2 mb-6">
+              <Plus className="text-emerald-400" size={20} />
+              <h2 className="text-lg font-bold text-white">New Reading</h2>
+            </div>
+            
+            <div className="space-y-5">
               <Input 
-                label="Reading Date" 
+                label="Date" 
                 type="date" 
-                icon={Calendar}
                 value={newReading.date}
                 onChange={(e) => setNewReading({ ...newReading, date: e.target.value })}
               />
-              <div className="grid grid-cols-2 gap-4">
+              <div className="flex gap-4">
                 <Input 
-                  label="Systolic (SBP)" 
+                  label="SBP" 
                   type="number" 
                   placeholder="120"
+                  className="text-blue-400 font-bold"
                   value={newReading.sbp}
                   onChange={(e) => setNewReading({ ...newReading, sbp: e.target.value })}
                 />
                 <Input 
-                  label="Diastolic (DBP)" 
+                  label="DBP" 
                   type="number" 
                   placeholder="80"
+                  className="text-purple-400 font-bold"
                   value={newReading.dbp}
                   onChange={(e) => setNewReading({ ...newReading, dbp: e.target.value })}
                 />
               </div>
-              <Button className="w-full mt-2" onClick={addReading}>
-                Add Reading
+              <Button 
+                variant="primary" 
+                className="w-full mt-4 h-12 text-lg shadow-blue-900/20"
+                onClick={addReading}
+              >
+                Capture Data
               </Button>
             </div>
+          </div>
+        </Card>
+      </motion.div>
+
+      {/* RIGHT: Live Monitoring Dashboard */}
+      <motion.div 
+        initial={{ x: 20, opacity: 0 }}
+        animate={{ x: 0, opacity: 1 }}
+        transition={{ delay: 0.1 }}
+        className="w-full lg:w-2/3 flex flex-col gap-6"
+      >
+        {/* Top Stats Row - Floating Glass Cards */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="p-4 bg-blue-500/10 border-blue-500/20">
+            <div className="text-xs text-blue-300 font-mono uppercase">Mean SBP</div>
+            <div className="text-2xl lg:text-3xl font-black text-white mt-1">{stats.meanSbp}</div>
+            <div className="text-[10px] text-blue-400/60">mmHg</div>
+          </Card>
+          <Card className="p-4 bg-purple-500/10 border-purple-500/20">
+            <div className="text-xs text-purple-300 font-mono uppercase">Mean DBP</div>
+            <div className="text-2xl lg:text-3xl font-black text-white mt-1">{stats.meanDbp}</div>
+            <div className="text-[10px] text-purple-400/60">mmHg</div>
+          </Card>
+          <Card className="p-4 bg-emerald-500/10 border-emerald-500/20">
+            <div className="text-xs text-emerald-300 font-mono uppercase">Var. Index</div>
+            <div className="text-2xl lg:text-3xl font-black text-white mt-1">{stats.sdSbp}</div>
+            <div className="text-[10px] text-emerald-400/60">SD Score</div>
+          </Card>
+          <Card className={cn(
+            "p-4 border",
+            stats.color === 'rose' ? "bg-red-500/20 border-red-500/30" : 
+            stats.color === 'amber' ? "bg-amber-500/20 border-amber-500/30" : 
+            "bg-emerald-500/20 border-emerald-500/30"
+          )}>
+            <div className="text-xs text-slate-300 font-mono uppercase">Risk Status</div>
+            <div className={cn(
+              "text-xl lg:text-2xl font-black mt-2 uppercase tracking-tight",
+              stats.color === 'rose' ? "text-red-400" : 
+              stats.color === 'amber' ? "text-amber-400" : 
+              "text-emerald-400"
+            )}>{stats.status}</div>
           </Card>
         </div>
 
-        {/* Right Column: Data Visualization & Stats */}
-        <div className="lg:col-span-8 space-y-8">
-          {/* Real-time Stats */}
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            {[
-              { label: 'Mean SBP', value: stats.mean, suffix: 'mmHg', icon: Activity },
-              { label: 'Std. Deviation', value: stats.sd, suffix: 'mmHg', icon: TrendingUp },
-              { label: 'Coeff. Var.', value: stats.cv, suffix: '%', icon: ArrowUpRight },
-              { label: 'Risk Status', value: stats.status, badge: true, icon: Info },
-            ].map((item, i) => (
-              <Card key={i} className="p-4 md:p-4 text-center group hover:scale-[1.02] transition-transform" delay={i * 0.1}>
-                <div className="flex justify-center mb-2">
-                  <div className="w-10 h-10 rounded-full bg-medical-primary/10 flex items-center justify-center text-medical-primary">
-                    <item.icon size={20} />
-                  </div>
+        {/* Main Chart Area */}
+        <Card className="flex-1 min-h-[350px] flex flex-col">
+          <div className="flex justify-between items-center mb-6">
+            <div className="flex items-center gap-2">
+              <HeartPulse className="text-rose-500" size={24} />
+              <h3 className="text-xl font-bold text-white">Variability Trends</h3>
+            </div>
+            <div className="flex gap-2">
+              <div className="flex items-center gap-1 text-xs text-blue-400">
+                <div className="w-2 h-2 rounded-full bg-blue-500" /> SBP
+              </div>
+              <div className="flex items-center gap-1 text-xs text-purple-400">
+                <div className="w-2 h-2 rounded-full bg-purple-500" /> DBP
+              </div>
+            </div>
+          </div>
+          <BPMonitor data={chartData} />
+        </Card>
+
+        {/* Recent Readings Strip */}
+        <div className="h-32 overflow-hidden relative">
+          <div className="flex gap-4 overflow-x-auto pb-4 px-1 absolute inset-0">
+            {patientData.readings.length === 0 && (
+              <div className="w-full flex items-center justify-center text-slate-500 text-sm italic border border-dashed border-slate-700 rounded-xl">
+                Readings will appear here...
+              </div>
+            )}
+            {patientData.readings.slice().reverse().map((r) => (
+              <motion.div 
+                key={r.id}
+                initial={{ scale: 0.9, opacity: 0 }}
+                animate={{ scale: 1, opacity: 1 }}
+                className="flex-shrink-0 w-32 bg-slate-800/50 border border-white/5 rounded-xl p-3 flex flex-col justify-between group hover:border-blue-500/30 transition-colors cursor-default"
+              >
+                <div className="text-[10px] text-slate-500 font-mono">{format(new Date(r.date), 'MM/dd')}</div>
+                <div className="flex items-end gap-1">
+                  <span className="text-xl font-bold text-white">{r.sbp}</span>
+                  <span className="text-xs text-slate-400 mb-1">/</span>
+                  <span className="text-sm font-bold text-slate-300 mb-1">{r.dbp}</span>
                 </div>
-                <div className="text-slate-500 text-xs font-semibold uppercase tracking-wider">{item.label}</div>
-                <div className={cn(
-                  "text-2xl font-bold mt-1",
-                  item.badge && stats.color === 'emerald' && "text-emerald-600",
-                  item.badge && stats.color === 'amber' && "text-amber-500",
-                  item.badge && stats.color === 'rose' && "text-rose-600",
-                  !item.badge && "text-medical-dark dark:text-white"
-                )}>
-                  {item.value}{!item.badge && <span className="text-sm font-normal text-slate-400 ml-1">{item.suffix}</span>}
-                </div>
-              </Card>
+                <button 
+                  onClick={() => removeReading(r.id)}
+                  className="self-end p-1 text-slate-600 hover:text-red-400 transition-colors opacity-0 group-hover:opacity-100"
+                >
+                  <Trash2 size={14} />
+                </button>
+              </motion.div>
             ))}
           </div>
-
-          <Card delay={0.2} className="flex flex-col">
-            <h3 className="text-xl font-bold text-medical-dark dark:text-white mb-6">BP Trends Visualization</h3>
-            <div className="relative h-[400px] w-full overflow-hidden">
-              {patientData.readings.length > 0 ? (
-                <Line data={chartData} options={chartOptions} />
-              ) : (
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-slate-400 gap-4 opacity-50">
-                  <Activity size={48} />
-                  <p>No reading data available to display</p>
-                </div>
-              )}
-            </div>
-          </Card>
-
-          <Card delay={0.3}>
-            <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-bold text-medical-dark dark:text-white">Recorded Readings</h3>
-              <span className="text-sm font-medium text-slate-500 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-full">
-                {patientData.readings.length} readings
-              </span>
-            </div>
-            <div className="overflow-x-auto">
-              <table className="w-full">
-                <thead>
-                  <tr className="text-left border-b border-slate-100 dark:border-slate-800">
-                    <th className="pb-4 font-semibold text-slate-500 text-sm">Date</th>
-                    <th className="pb-4 font-semibold text-slate-500 text-sm">SBP</th>
-                    <th className="pb-4 font-semibold text-slate-500 text-sm">DBP</th>
-                    <th className="pb-4 font-semibold text-slate-500 text-sm">Action</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-50 dark:divide-slate-800">
-                  <AnimatePresence>
-                    {patientData.readings.map((reading) => (
-                      <motion.tr 
-                        key={reading.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: 10 }}
-                        className="group"
-                      >
-                        <td className="py-4 text-slate-700 dark:text-slate-300 font-medium">{format(new Date(reading.date), 'MMM dd, yyyy')}</td>
-                        <td className="py-4 font-bold text-medical-primary">{reading.sbp}</td>
-                        <td className="py-4 font-bold text-medical-accent">{reading.dbp}</td>
-                        <td className="py-4">
-                          <button 
-                            onClick={() => removeReading(reading.id)}
-                            className="p-2 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition-all rounded-lg"
-                          >
-                            <Trash2 size={18} />
-                          </button>
-                        </td>
-                      </motion.tr>
-                    ))}
-                  </AnimatePresence>
-                  {patientData.readings.length === 0 && (
-                    <tr>
-                      <td colSpan={4} className="py-8 text-center text-slate-400 italic">No readings added yet</td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </Card>
-
-          <div className="flex justify-end">
-            <Button 
-              size="lg" 
-              className="group" 
-              disabled={patientData.readings.length < 3}
-              onClick={() => setStep(2)}
-            >
-              Lifestyle Assessment
-              <ChevronRight size={20} className="ml-2 group-hover:translate-x-1 transition-transform" />
-            </Button>
-          </div>
         </div>
-      </div>
-      
-      <TestimonialSection />
+
+        <div className="flex justify-end mt-auto">
+          <Button 
+            variant="secondary"
+            size="lg"
+            className="w-full lg:w-auto shadow-purple-900/20"
+            disabled={patientData.readings.length < 3}
+            onClick={() => setStep(2)}
+          >
+            Proceed to Assessment <ChevronRight className="ml-2" size={20} />
+          </Button>
+        </div>
+      </motion.div>
     </div>
   );
 };

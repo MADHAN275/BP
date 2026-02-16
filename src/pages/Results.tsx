@@ -1,22 +1,13 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { useApp } from '../context/AppContext';
-import { Card, Button, cn } from '../components/UI';
-import { 
-  Download, 
-  RotateCcw, 
-  ShieldCheck, 
-  AlertTriangle, 
-  CheckCircle2,
-  FileText,
-  Activity,
-  Heart,
-  Info
-} from 'lucide-react';
+import { useApp } from '../context';
+import { Card, Button } from '../components/UI';
+import { cn } from '../utils/cn';
+import { ChevronLeft, Download, RotateCcw, ShieldCheck, AlertTriangle, CheckCircle2, FileText, Activity, Heart, Info, MessageSquare } from 'lucide-react';
 import jsPDF from 'jspdf';
 
 const Results: React.FC = () => {
-  const { patientData, resetData } = useApp();
+  const { patientData, resetData, setStep } = useApp();
 
   const results = useMemo(() => {
     const sbps = patientData.readings.map(r => r.sbp);
@@ -54,6 +45,41 @@ const Results: React.FC = () => {
     return { sd, bpvScore, lifestyleScore, totalRisk, classification, color, mean };
   }, [patientData]);
 
+  const getLifeAssessment = (totalRisk: number, bpvScore: number, lifestyleScore: number) => {
+    const assessment: string[] = [];
+    const l = patientData.lifestyle; // Access patientData for more specific lifestyle feedback
+
+    if (totalRisk <= 4) {
+      assessment.push("Your overall blood pressure variability and lifestyle risk are commendably low. This indicates a healthy and well-regulated cardiovascular system. Continue your current practices to maintain this excellent state.");
+      if (bpvScore === 0) assessment.push("Your blood pressure readings show remarkable stability, reflecting optimal autonomic nervous system function. This is a strong indicator of good cardiovascular resilience.");
+      if (lifestyleScore === 0) assessment.push("Your lifestyle choices are highly supportive of cardiovascular health. Maintaining balanced nutrition, regular activity, and effective stress management are key to long-term well-being.");
+    } else if (totalRisk <= 8) {
+      assessment.push("Your assessment indicates moderate areas for improvement in both blood pressure variability and lifestyle. While not critically high, addressing these factors proactively can significantly reduce future cardiovascular risks and enhance overall health.");
+      if (bpvScore > 0) assessment.push("There is some variability in your blood pressure readings, suggesting your cardiovascular system might be reacting to internal or external stressors. Consistent daily monitoring can help identify specific patterns or triggers.");
+      if (lifestyleScore > 2) {
+        assessment.push("Several lifestyle factors are contributing to a moderate risk profile. Focusing on targeted changes in these areas can yield significant health benefits.");
+        if (l.stress === 'High') assessment.push("High stress levels are noted. Consider incorporating daily stress-reduction techniques such as mindfulness, meditation, deep breathing exercises, or gentle yoga. Regular breaks and leisure activities are also crucial.");
+        if (l.activity === 'Low') assessment.push("Your physical activity level is low. Aim for at least 150 minutes of moderate-intensity aerobic exercise per week, such such as brisk walking, cycling, or swimming. Even short bursts of activity are beneficial.");
+        if (l.salt === 'High') assessment.push("High salt intake can impact blood pressure. Focus on reducing processed foods, cooking at home with fresh ingredients, and using herbs and spices instead of salt for flavor.");
+        if (l.sleep === 'Bad') assessment.push("Poor sleep quality affects BP regulation. Establish a consistent sleep schedule, create a relaxing bedtime routine, ensure your bedroom is dark and quiet, and avoid caffeine/screens before bed.");
+      }
+    } else {
+      assessment.push("Your assessment indicates a high-risk profile, requiring urgent and serious attention to both blood pressure variability and lifestyle factors. It is critical to consult with a healthcare professional (cardiologist or GP) as soon as possible to discuss these findings and develop a comprehensive management plan.");
+      if (bpvScore === 2) assessment.push("Significant and consistent blood pressure variability is present. This pattern can increase strain on your heart and blood vessels, necessitating thorough medical evaluation to identify underlying causes and appropriate interventions.");
+      if (lifestyleScore >= 4) {
+        assessment.push("Multiple high-risk lifestyle factors are significantly contributing to your elevated risk. Immediate and sustained changes are imperative to protect your cardiovascular health.");
+        if (l.tobacco === 'Yes') assessment.push("Cessation of tobacco use is the single most impactful action you can take. Seek support from healthcare providers, nicotine replacement therapy, or counseling programs.");
+        if (l.alcohol === 'Yes') assessment.push("Reducing or eliminating alcohol intake is strongly advised, as it can significantly impact blood pressure and overall heart health. Discuss safe limits or cessation strategies with your doctor.");
+        if (l.stress === 'High') assessment.push("Chronic high stress is a major risk factor. Implement intensive stress management techniques and consider professional support (e.g., therapy, stress management courses) to develop coping mechanisms.");
+        if (l.activity === 'Low') assessment.push("Gradually increase physical activity under medical guidance. Even light activities initially can make a difference, with a goal to build up to regular moderate exercise as advised by your doctor.");
+        if (l.salt === 'High') assessment.push("Strictly adhere to a low-sodium diet. Work with a dietitian if possible to create a heart-healthy meal plan focused on whole, unprocessed foods.");
+      }
+    }
+
+    assessment.push("Remember, this personalized assessment is based on the data provided and existing medical guidelines. It serves as an informational guide and *does not replace professional medical advice, diagnosis, or treatment*. Always consult with a qualified healthcare provider for any health concerns or before making changes to your medical regimen.");
+    return assessment.join('\n\n');
+  };
+
   const generatePDF = () => {
     const doc = new jsPDF();
     const dateStr = new Date().toLocaleDateString();
@@ -90,15 +116,26 @@ const Results: React.FC = () => {
     doc.setFontSize(14);
     doc.text('Lifestyle Assessment', 15, 145);
     doc.line(15, 148, 195, 148);
+    doc.setFontSize(11);
     doc.text(`Lifestyle Risk Score: ${results.lifestyleScore}/6`, 15, 158);
 
-    // Recommendations
+    // Personalized Life Assessment
     doc.setFontSize(14);
-    doc.text('Recommendations', 15, 175);
+    doc.text('Personalized Life Assessment', 15, 175);
     doc.line(15, 178, 195, 178);
     doc.setFontSize(10);
+    const lifeAssessmentText = getLifeAssessment(results.totalRisk, results.bpvScore, results.lifestyleScore);
+    const splitText = doc.splitTextToSize(lifeAssessmentText, 180);
+    doc.text(splitText, 15, 188);
+
+    // Clinical Recommendations (adjusting Y position due to new section)
+    const recommendationsY = 188 + (splitText.length * doc.getTextDimensions('M').h) + 10;
+    doc.setFontSize(14);
+    doc.text('Clinical Recommendations', 15, recommendationsY);
+    doc.line(15, recommendationsY + 3, 195, recommendationsY + 3);
+    doc.setFontSize(10);
     const recs = getRecommendations(results.classification);
-    let y = 188;
+    let y = recommendationsY + 13;
     recs.forEach(rec => {
       doc.text(`• ${rec}`, 15, y);
       y += 8;
@@ -218,6 +255,21 @@ const Results: React.FC = () => {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        {/* Personalized Life Assessment */}
+        <Card className="h-full bg-blue-50/50 border-blue-100">
+          <h3 className="text-xl font-bold text-medical-dark mb-6 flex items-center gap-2">
+            <MessageSquare size={20} className="text-blue-500" />
+            Personalized Life Assessment
+          </h3>
+          <div className="space-y-4 text-slate-700 leading-relaxed">
+            {getLifeAssessment(results.totalRisk, results.bpvScore, results.lifestyleScore)
+              .split('\n\n')
+              .map((paragraph, index) => (
+                <p key={index}>{paragraph}</p>
+              ))}
+          </div>
+        </Card>
+
         <Card className="h-full">
           <h3 className="text-xl font-bold text-medical-dark mb-6 flex items-center gap-2">
             <Heart size={20} className="text-rose-500" />
@@ -264,7 +316,15 @@ const Results: React.FC = () => {
           </Card>
 
           <div className="flex flex-col sm:flex-row gap-4">
-            <Button 
+            <Button
+              variant="outline"
+              className="flex-1 border-slate-200 text-slate-500 hover:bg-slate-50"
+              onClick={() => setStep(2)} // Navigate back to Lifestyle Assessment
+            >
+              <ChevronLeft size={20} className="mr-2" />
+              Back to Lifestyle
+            </Button>
+            <Button
               variant="outline" 
               className="flex-1 border-slate-200 text-slate-500 hover:bg-slate-50"
               onClick={() => resetData()}

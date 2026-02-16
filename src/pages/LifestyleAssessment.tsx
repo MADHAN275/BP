@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { useApp } from '../context/AppContext';
-import { Card, Button, cn } from '../components/UI';
+import { useApp } from '../context';
+import { Card, Button } from '../components/UI';
+import { cn } from '../utils/cn';
 import { 
   Brain, 
   Activity, 
@@ -73,7 +74,7 @@ const LifestyleAssessment: React.FC = () => {
     // In this simplified version, they always have a default value, 
     // but in a real app we might start with nulls.
     return 100; 
-  }, [patientData.lifestyle]);
+  }, []);
 
   return (
     <div className="max-w-4xl mx-auto space-y-12">
@@ -118,7 +119,7 @@ const LifestyleAssessment: React.FC = () => {
                       onClick={() => updateLifestyle(q.key, opt)}
                       className={cn(
                         "flex-1 py-2 px-4 rounded-lg text-sm font-bold transition-all duration-300",
-                        (patientData.lifestyle as any)[q.key] === opt 
+                        (patientData.lifestyle[q.key as keyof typeof patientData.lifestyle]) === opt 
                           ? "bg-white text-medical-primary shadow-md scale-100" 
                           : "text-slate-400 hover:text-slate-600"
                       )}
